@@ -1,0 +1,1731 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>A&B Minor Travel Authorization Generator</title>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=Times+New+Roman&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#1E3A8A',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&display=swap');
+        
+        body {
+            font-family: 'Times New Roman', Times, serif;
+        }
+        
+        .playfair {
+            font-family: 'Playfair Display', serif;
+        }
+        
+        .times-new-roman {
+            font-family: 'Times New Roman', Times, serif;
+        }
+        
+        .form-section {
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            margin-bottom: 20px;
+            padding: 20px;
+            background-color: white;
+        }
+        
+        .preview {
+            font-family: 'Times New Roman', Times, serif;
+            font-size: 12pt;
+            text-align: justify;
+            padding: 2.54cm;
+            background-color: white;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+            position: relative;
+            margin: 0 auto;
+            max-width: 100%;
+        }
+        
+        @media (min-width: 768px) {
+            .preview {
+                width: 21cm;
+                min-height: 29.7cm;
+            }
+        }
+        
+        @media (max-width: 767px) {
+            .preview {
+                padding: 1.5cm;
+                min-height: auto;
+            }
+        }
+        
+        .floating-buttons {
+            position: absolute;
+            right: -70px;
+            top: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        
+        @media (max-width: 1023px) {
+            .floating-buttons {
+                position: static;
+                flex-direction: row;
+                justify-content: center;
+                margin-top: 20px;
+                margin-bottom: 20px;
+            }
+        }
+        
+        .floating-button {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .floating-button:hover {
+            transform: scale(1.1);
+        }
+        
+        .edit-toolbar {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 15px;
+            padding: 10px;
+            background-color: #f0f4f8;
+            border-radius: 8px;
+        }
+        
+        .toolbar-button {
+            padding: 5px 10px;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .toolbar-button:hover {
+            background-color: #e2e8f0;
+        }
+        
+        @media print {
+            .no-print {
+                display: none;
+            }
+            
+            .preview {
+                box-shadow: none;
+                padding: 0;
+                width: 100%;
+                height: auto;
+            }
+        }
+        
+        .language-switch {
+            position: relative;
+            display: inline-block;
+            width: 60px;
+            height: 34px;
+        }
+        
+        .language-switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+        
+        .language-slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #ccc;
+            transition: .4s;
+            border-radius: 34px;
+        }
+        
+        .language-slider:before {
+            position: absolute;
+            content: "";
+            height: 26px;
+            width: 26px;
+            left: 4px;
+            bottom: 4px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+        
+        input:checked + .language-slider {
+            background-color: #1E3A8A;
+        }
+        
+        input:focus + .language-slider {
+            box-shadow: 0 0 1px #1E3A8A;
+        }
+        
+        input:checked + .language-slider:before {
+            transform: translateX(26px);
+        }
+        
+        .section-title {
+            color: #1E3A8A;
+            font-weight: 600;
+        }
+        
+        .preview-placeholder {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            min-height: 300px;
+            text-align: center;
+            color: #666;
+            padding: 2rem;
+        }
+        
+        .preview-logo {
+            position: absolute;
+            top: 1.5cm;
+            left: 2.54cm;
+            max-width: 150px;
+            max-height: 80px;
+            z-index: 10;
+        }
+
+        .preview-content {
+            margin-top: 120px;
+        }
+        
+        .code-view-button {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background-color: #1E3A8A;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+            cursor: pointer;
+            z-index: 1000;
+            transition: all 0.3s ease;
+        }
+        
+        .code-view-button:hover {
+            transform: scale(1.1);
+        }
+        
+        .code-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.7);
+            z-index: 1001;
+            overflow: auto;
+        }
+        
+        .code-modal-content {
+            background-color: #f8f9fa;
+            margin: 5% auto;
+            padding: 20px;
+            width: 90%;
+            max-width: 1200px;
+            max-height: 80vh;
+            overflow: auto;
+            border-radius: 8px;
+            position: relative;
+        }
+        
+        .code-close {
+            position: absolute;
+            top: 10px;
+            right: 20px;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        
+        .code-copy {
+            position: absolute;
+            top: 10px;
+            right: 60px;
+            padding: 5px 15px;
+            background-color: #1E3A8A;
+            color: white;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        
+        .code-content {
+            background-color: #282c34;
+            color: #abb2bf;
+            padding: 15px;
+            border-radius: 5px;
+            overflow-x: auto;
+            font-family: 'Courier New', monospace;
+            white-space: pre-wrap;
+            margin-top: 40px;
+        }
+
+        .dual-parent-fields {
+            display: none;
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 2px solid #e5e7eb;
+        }
+
+        .dual-parent-fields.active {
+            display: block;
+        }
+    </style>
+</head>
+<body class="bg-gray-100">
+    <!-- Header -->
+    <header class="bg-primary text-white py-10 shadow-md">
+        <div class="container mx-auto px-4">
+            <h1 class="text-4xl font-bold playfair text-center">A&B Minor Travel Authorization Generator</h1>
+            <p class="text-center mt-3 text-lg times-new-roman">Generate professional travel authorization documents for minors quickly and easily</p>
+            
+            <!-- Language Toggle -->
+            <div class="flex justify-center items-center mt-5 gap-3">
+                <span id="spanishLabel">Español</span>
+                <label class="language-switch">
+                    <input type="checkbox" id="languageToggle">
+                    <span class="language-slider"></span>
+                </label>
+                <span id="englishLabel">English</span>
+            </div>
+        </div>
+    </header>
+
+    <div class="container mx-auto px-4 py-8">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <!-- Form Section -->
+            <div>
+                <h2 class="text-2xl font-bold mb-6 playfair" id="formTitle">Información del Documento</h2>
+                
+                <!-- Logo Toggle Section -->
+                <div class="form-section">
+                    <div class="flex items-center mb-4">
+                        <label class="inline-flex items-center cursor-pointer">
+                            <input type="checkbox" id="logoToggle" class="sr-only peer" checked>
+                            <div class="relative w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-primary/30 rounded-full peer peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
+                            <span class="ms-3 text-sm font-medium" id="logoToggleLabel">Incluir Logo</span>
+                        </label>
+                    </div>
+                    <div id="logoSection" class="mt-4">
+                        <label class="block mb-2" id="logoUploadLabel">Subir Logo:</label>
+                        <input type="file" id="logoUpload" accept="image/*" class="w-full">
+                        <div id="logoPreview" class="mt-2 hidden">
+                            <img id="previewImage" class="h-20 object-contain" alt="Logo Preview">
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Date and Location Section -->
+                <div class="form-section">
+                    <h3 class="text-xl section-title mb-4" id="dateLocationTitle">Fecha y Ubicación</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block mb-2" id="locationLabel">Ubicación:</label>
+                            <input type="text" id="location" placeholder="ej. Ciudad de Panamá" class="w-full p-2 border rounded">
+                        </div>
+                        <div>
+                            <label class="block mb-2" id="dateLabel">Fecha:</label>
+                            <input type="date" id="documentDate" class="w-full p-2 border rounded">
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Authority Section -->
+                <div class="form-section">
+                    <h3 class="text-xl section-title mb-4" id="authorityTitle">Información de la Autoridad</h3>
+                    <div class="grid grid-cols-1 gap-4">
+                        <div>
+                            <label class="block mb-2" id="authorityNameLabel">Nombre de la Autoridad:</label>
+                            <input type="text" id="authorityName" placeholder="ej. Carlos Rodríguez Gómez" class="w-full p-2 border rounded">
+                        </div>
+                        <div>
+                            <label class="block mb-2" id="authorityPositionLabel">Cargo de la Autoridad:</label>
+                            <input type="text" id="authorityPosition" placeholder="ej. DIRECTOR GENERAL DEL SERVICIO NACIONAL DE MIGRACIÓN" class="w-full p-2 border rounded">
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Parent/Guardian Information -->
+                <div class="form-section">
+                    <h3 class="text-xl section-title mb-4" id="parentTitle">Información del Padre/Madre/Tutor</h3>
+                    
+                    <!-- Both Parents Toggle -->
+                    <div class="flex items-center mb-4">
+                        <label class="inline-flex items-center cursor-pointer">
+                            <input type="checkbox" id="bothParentsToggle" class="sr-only peer">
+                            <div class="relative w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-primary/30 rounded-full peer peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
+                            <span class="ms-3 text-sm font-medium" id="bothParentsLabel">Ambos padres autorizan</span>
+                        </label>
+                    </div>
+
+                    <div class="grid grid-cols-1 gap-4">
+                        <div>
+                            <label class="block mb-2" id="parentNameLabel">Nombre Completo:</label>
+                            <input type="text" id="parentName" placeholder="ej. María Pérez González" class="w-full p-2 border rounded">
+                        </div>
+                        <div>
+                            <label class="block mb-2" id="parentGenderLabel">Género:</label>
+                            <select id="parentGender" class="w-full p-2 border rounded">
+                                <option value="female" id="femaleOption">Femenino</option>
+                                <option value="male" id="maleOption">Masculino</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block mb-2" id="parentNationalityLabel">Nacionalidad:</label>
+                            <input type="text" id="parentNationality" placeholder="ej. panameña" class="w-full p-2 border rounded">
+                        </div>
+                        <div>
+                            <label class="block mb-2" id="parentIDTypeLabel">Tipo de Identificación:</label>
+                            <select id="parentIDType" class="w-full p-2 border rounded">
+                                <option value="">Seleccionar...</option>
+                                <option value="cedula">Cédula de Identidad Personal</option>
+                                <option value="pasaporte">Pasaporte</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block mb-2" id="parentIDLabel">Número de Identificación:</label>
+                            <input type="text" id="parentID" placeholder="ej. 8-123-456" class="w-full p-2 border rounded">
+                        </div>
+                        <div>
+                            <label class="block mb-2" id="parentResidenceLabel">Residencia:</label>
+                            <input type="text" id="parentResidence" placeholder="ej. República de Panamá" class="w-full p-2 border rounded">
+                        </div>
+                        <div>
+                            <label class="block mb-2" id="relationshipLabel">Relación con el Menor:</label>
+                            <select id="relationship" class="w-full p-2 border rounded">
+                                <option value="mother" id="motherOption">Madre</option>
+                                <option value="father" id="fatherOption">Padre</option>
+                                <option value="guardian" id="guardianOption">Tutor Legal</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Second Parent Fields (Hidden by default) -->
+                    <div id="secondParentFields" class="dual-parent-fields">
+                        <h4 class="text-lg font-semibold mb-3" id="secondParentTitle">Información del Segundo Padre/Madre</h4>
+                        <div class="grid grid-cols-1 gap-4">
+                            <div>
+                                <label class="block mb-2" id="parent2NameLabel">Nombre Completo:</label>
+                                <input type="text" id="parent2Name" placeholder="ej. José González Martínez" class="w-full p-2 border rounded">
+                            </div>
+                            <div>
+                                <label class="block mb-2" id="parent2GenderLabel">Género:</label>
+                                <select id="parent2Gender" class="w-full p-2 border rounded">
+                                    <option value="female" id="parent2FemaleOption">Femenino</option>
+                                    <option value="male" id="parent2MaleOption">Masculino</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block mb-2" id="parent2NationalityLabel">Nacionalidad:</label>
+                                <input type="text" id="parent2Nationality" placeholder="ej. panameña" class="w-full p-2 border rounded">
+                            </div>
+                            <div>
+                                <label class="block mb-2" id="parent2IDTypeLabel">Tipo de Identificación:</label>
+                                <select id="parent2IDType" class="w-full p-2 border rounded">
+                                    <option value="">Seleccionar...</option>
+                                    <option value="cedula">Cédula de Identidad Personal</option>
+                                    <option value="pasaporte">Pasaporte</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block mb-2" id="parent2IDLabel">Número de Identificación:</label>
+                                <input type="text" id="parent2ID" placeholder="ej. 8-654-321" class="w-full p-2 border rounded">
+                            </div>
+                            <div>
+                                <label class="block mb-2" id="parent2ResidenceLabel">Residencia:</label>
+                                <input type="text" id="parent2Residence" placeholder="ej. República de Panamá" class="w-full p-2 border rounded">
+                            </div>
+                            <div>
+                                <label class="block mb-2" id="parent2RelationshipLabel">Relación con el Menor:</label>
+                                <select id="parent2Relationship" class="w-full p-2 border rounded">
+                                    <option value="mother" id="parent2MotherOption">Madre</option>
+                                    <option value="father" id="parent2FatherOption">Padre</option>
+                                    <option value="guardian" id="parent2GuardianOption">Tutor Legal</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Minor Information -->
+                <div class="form-section">
+                    <h3 class="text-xl section-title mb-4" id="minorTitle">Información del Menor</h3>
+                    <div class="grid grid-cols-1 gap-4">
+                        <div>
+                            <label class="block mb-2" id="minorNameLabel">Nombre Completo:</label>
+                            <input type="text" id="minorName" placeholder="ej. Ana Sofía Pérez Martínez" class="w-full p-2 border rounded">
+                        </div>
+                        <div>
+                            <label class="block mb-2" id="minorGenderLabel">Género:</label>
+                            <select id="minorGender" class="w-full p-2 border rounded">
+                                <option value="female" id="minorFemaleOption">Femenino</option>
+                                <option value="male" id="minorMaleOption">Masculino</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block mb-2" id="minorIDTypeLabel">Tipo de Identificación:</label>
+                            <select id="minorIDType" class="w-full p-2 border rounded">
+                                <option value="">Seleccionar...</option>
+                                <option value="cedula">Cédula Juvenil</option>
+                                <option value="pasaporte">Pasaporte</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block mb-2" id="minorIDLabel">Número de Identificación:</label>
+                            <input type="text" id="minorID" placeholder="ej. 8-987-654" class="w-full p-2 border rounded">
+                        </div>
+                        <div>
+                            <label class="block mb-2" id="minorResidenceLabel">Residencia:</label>
+                            <input type="text" id="minorResidence" placeholder="ej. República de Panamá" class="w-full p-2 border rounded">
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Travel Information -->
+                <div class="form-section">
+                    <h3 class="text-xl section-title mb-4" id="travelTitle">Información del Viaje</h3>
+                    <div class="grid grid-cols-1 gap-4">
+                        <div>
+                            <label class="block mb-2" id="destinationLabel">Destino:</label>
+                            <input type="text" id="destination" placeholder="ej. MADRID, ESPAÑA" class="w-full p-2 border rounded">
+                        </div>
+                        <div>
+                            <label class="block mb-2" id="departureDateLabel">Fecha de Salida:</label>
+                            <input type="date" id="departureDate" class="w-full p-2 border rounded">
+                        </div>
+                        <div>
+                            <label class="block mb-2" id="returnDateLabel">Fecha de Retorno:</label>
+                            <input type="date" id="returnDate" class="w-full p-2 border rounded">
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Accompanying Person Information -->
+                <div class="form-section">
+                    <h3 class="text-xl section-title mb-4" id="accompanyingTitle">Información de la Persona Acompañante</h3>
+                    <div class="grid grid-cols-1 gap-4">
+                        <div>
+                            <label class="block mb-2" id="accompanyingNameLabel">Nombre Completo:</label>
+                            <input type="text" id="accompanyingName" placeholder="ej. Juan Carlos Martínez López" class="w-full p-2 border rounded">
+                        </div>
+                        <div>
+                            <label class="block mb-2" id="accompanyingGenderLabel">Género:</label>
+                            <select id="accompanyingGender" class="w-full p-2 border rounded">
+                                <option value="female" id="accompanyingFemaleOption">Femenino</option>
+                                <option value="male" id="accompanyingMaleOption">Masculino</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block mb-2" id="accompanyingNationalityLabel">Nacionalidad:</label>
+                            <input type="text" id="accompanyingNationality" placeholder="ej. española" class="w-full p-2 border rounded">
+                        </div>
+                        <div>
+                            <label class="block mb-2" id="accompanyingIDTypeLabel">Tipo de Identificación:</label>
+                            <select id="accompanyingIDType" class="w-full p-2 border rounded">
+                                <option value="">Seleccionar...</option>
+                                <option value="cedula">Cédula de Identidad Personal</option>
+                                <option value="pasaporte">Pasaporte</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block mb-2" id="accompanyingIDLabel">Número de Identificación:</label>
+                            <input type="text" id="accompanyingID" placeholder="ej. PAB123456" class="w-full p-2 border rounded">
+                        </div>
+                        <div>
+                            <label class="block mb-2" id="accompanyingRelationshipLabel">Relación con el Menor:</label>
+                            <input type="text" id="accompanyingRelationship" placeholder="ej. tío" class="w-full p-2 border rounded">
+                        </div>
+                    </div>
+                </div>
+                
+                <button id="generateBtn" class="bg-primary text-white py-3 px-6 rounded-lg font-bold text-lg w-full hover:bg-primary/90 transition duration-300">Generar Autorización</button>
+            </div>
+            
+            <!-- Preview Section -->
+            <div>
+                <div class="sticky top-4">
+                    <h2 class="text-2xl font-bold mb-6 playfair" id="previewTitle">Vista Previa del Documento</h2>
+                    
+                    <!-- Edit Toolbar -->
+                    <div class="edit-toolbar no-print">
+                        <button class="toolbar-button" id="boldBtn" title="Bold"><i class="fas fa-bold"></i></button>
+                        <button class="toolbar-button" id="italicBtn" title="Italic"><i class="fas fa-italic"></i></button>
+                        <button class="toolbar-button" id="underlineBtn" title="Underline"><i class="fas fa-underline"></i></button>
+                        <select id="fontSelect" class="toolbar-button">
+                            <option value="'Times New Roman', Times, serif">Times New Roman</option>
+                            <option value="Arial, sans-serif">Arial</option>
+                            <option value="'Courier New', Courier, monospace">Courier New</option>
+                            <option value="Georgia, serif">Georgia</option>
+                        </select>
+                        <select id="fontSizeSelect" class="toolbar-button">
+                            <option value="10pt">10pt</option>
+                            <option value="11pt">11pt</option>
+                            <option value="12pt" selected>12pt</option>
+                            <option value="14pt">14pt</option>
+                            <option value="16pt">16pt</option>
+                        </select>
+                        <select id="lineHeightSelect" class="toolbar-button">
+                            <option value="1">Single</option>
+                            <option value="1.15">1.15</option>
+                            <option value="1.5">1.5</option>
+                            <option value="2">Double</option>
+                        </select>
+                        <button class="toolbar-button" id="alignLeftBtn" title="Align Left"><i class="fas fa-align-left"></i></button>
+                        <button class="toolbar-button" id="alignCenterBtn" title="Align Center"><i class="fas fa-align-center"></i></button>
+                        <button class="toolbar-button" id="alignRightBtn" title="Align Right"><i class="fas fa-align-right"></i></button>
+                        <button class="toolbar-button" id="alignJustifyBtn" title="Justify"><i class="fas fa-align-justify"></i></button>
+                    </div>
+                    
+                    <div class="relative">
+                        <div id="preview" class="preview">
+                            <div id="previewPlaceholder" class="preview-placeholder">
+                                <i class="fas fa-file-alt text-5xl mb-4 text-primary"></i>
+                                <h3 class="text-xl font-bold mb-2" id="placeholderTitle">Vista Previa no Disponible</h3>
+                                <p id="placeholderText">Haga clic en "Generar Autorización" para ver la vista previa del documento.</p>
+                            </div>
+                            <img id="previewLogo" class="preview-logo hidden" alt="Logo">
+                            <div id="previewContent" contenteditable="true" class="hidden preview-content"></div>
+                        </div>
+                        
+                        <!-- Floating Action Buttons -->
+                        <div class="floating-buttons no-print">
+                            <button class="floating-button bg-red-600 text-white" id="pdfBtn" title="Download as PDF">
+                                <i class="fas fa-file-pdf"></i>
+                            </button>
+                            <button class="floating-button bg-blue-900 text-white" id="docBtn" title="Download as Word">
+                                <i class="fas fa-file-word"></i>
+                            </button>
+                            <button class="floating-button bg-blue-400 text-white" id="googleDocsBtn" title="Open in Google Docs">
+                                <i class="fas fa-file-alt"></i>
+                            </button>
+                            <button class="floating-button bg-gray-500 text-white" id="printBtn" title="Print">
+                                <i class="fas fa-print"></i>
+                            </button>
+                            <button class="floating-button bg-green-500 text-white" id="copyBtn" title="Copy to Clipboard">
+                                <i class="fas fa-copy"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Footer -->
+    <footer class="bg-gray-800 text-white py-8 mt-12">
+        <div class="container mx-auto px-4">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                <div>
+                    <h3 class="text-xl font-bold mb-4" id="footerTitle">Generador de Autorización de Salida de Menor A&B</h3>
+                    <p id="footerDescription">Cree documentos profesionales de autorización de viaje para menores de manera rápida y sencilla.</p>
+                </div>
+                <div>
+                    <h3 class="text-xl font-bold mb-4" id="quickLinksTitle">Enlaces Rápidos</h3>
+                    <ul>
+                        <li class="mb-2"><a href="#" class="hover:text-blue-300" id="homeLink">Inicio</a></li>
+                        <li class="mb-2"><a href="#" class="hover:text-blue-300" id="aboutLink">Acerca de</a></li>
+                        <li class="mb-2"><a href="#" class="hover:text-blue-300" id="contactLink">Contacto</a></li>
+                        <li class="mb-2"><a href="#" class="hover:text-blue-300" id="privacyLink">Política de Privacidad</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h3 class="text-xl font-bold mb-4" id="contactTitle">Contáctenos</h3>
+                    <p class="mb-2"><i class="fas fa-envelope mr-2"></i> info@abgenerator.com</p>
+                    <p class="mb-2"><i class="fas fa-phone mr-2"></i> +1 (555) 123-4567</p>
+                    <div class="flex mt-4">
+                        <a href="#" class="mr-4 hover:text-blue-300"><i class="fab fa-facebook-f"></i></a>
+                        <a href="#" class="mr-4 hover:text-blue-300"><i class="fab fa-twitter"></i></a>
+                        <a href="#" class="mr-4 hover:text-blue-300"><i class="fab fa-instagram"></i></a>
+                        <a href="#" class="hover:text-blue-300"><i class="fab fa-linkedin-in"></i></a>
+                    </div>
+                </div>
+            </div>
+            <div class="border-t border-gray-700 mt-8 pt-6 text-center">
+                <p id="copyright">© 2024 Generador de Autorización de Salida de Menor A&B. Todos los derechos reservados.</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Code View Button -->
+    <div class="code-view-button" id="codeViewBtn">
+        <i class="fas fa-code"></i>
+    </div>
+
+    <!-- Code Modal -->
+    <div id="codeModal" class="code-modal">
+        <div class="code-modal-content">
+            <span class="code-close" id="codeClose">×</span>
+            <button class="code-copy" id="codeCopy">Copiar</button>
+            <h2 class="text-2xl font-bold mb-4">Código HTML</h2>
+            <pre class="code-content" id="codeContent"></pre>
+        </div>
+    </div>
+
+    <script>
+        // Variables globales
+        let currentLanguage = 'es';
+        
+        // Referencias a elementos del DOM
+        const languageToggle = document.getElementById('languageToggle');
+        const logoToggle = document.getElementById('logoToggle');
+        const bothParentsToggle = document.getElementById('bothParentsToggle');
+        const secondParentFields = document.getElementById('secondParentFields');
+        const logoSection = document.getElementById('logoSection');
+        const logoUpload = document.getElementById('logoUpload');
+        const logoPreview = document.getElementById('logoPreview');
+        const previewImage = document.getElementById('previewImage');
+        const previewLogo = document.getElementById('previewLogo');
+        const generateBtn = document.getElementById('generateBtn');
+        const preview = document.getElementById('preview');
+        const previewPlaceholder = document.getElementById('previewPlaceholder');
+        const previewContent = document.getElementById('previewContent');
+        
+        // Botones de acción
+        const pdfBtn = document.getElementById('pdfBtn');
+        const docBtn = document.getElementById('docBtn');
+        const googleDocsBtn = document.getElementById('googleDocsBtn');
+        const printBtn = document.getElementById('printBtn');
+        const copyBtn = document.getElementById('copyBtn');
+        
+        // Elementos de la barra de herramientas
+        const boldBtn = document.getElementById('boldBtn');
+        const italicBtn = document.getElementById('italicBtn');
+        const underlineBtn = document.getElementById('underlineBtn');
+        const fontSelect = document.getElementById('fontSelect');
+        const fontSizeSelect = document.getElementById('fontSizeSelect');
+        const lineHeightSelect = document.getElementById('lineHeightSelect');
+        const alignLeftBtn = document.getElementById('alignLeftBtn');
+        const alignCenterBtn = document.getElementById('alignCenterBtn');
+        const alignRightBtn = document.getElementById('alignRightBtn');
+        const alignJustifyBtn = document.getElementById('alignJustifyBtn');
+        
+        // Elementos del modal de código
+        const codeViewBtn = document.getElementById('codeViewBtn');
+        const codeModal = document.getElementById('codeModal');
+        const codeClose = document.getElementById('codeClose');
+        const codeCopy = document.getElementById('codeCopy');
+        const codeContent = document.getElementById('codeContent');
+        
+        // Event Listeners
+        languageToggle.addEventListener('change', function() {
+            currentLanguage = this.checked ? 'en' : 'es';
+            updateLanguage(currentLanguage);
+        });
+        
+        logoToggle.addEventListener('change', function() {
+            if (this.checked) {
+                logoSection.style.display = 'block';
+            } else {
+                logoSection.style.display = 'none';
+                previewLogo.classList.add('hidden');
+            }
+        });
+
+        bothParentsToggle.addEventListener('change', function() {
+            if (this.checked) {
+                secondParentFields.classList.add('active');
+            } else {
+                secondParentFields.classList.remove('active');
+            }
+        });
+        
+        logoUpload.addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    previewImage.src = e.target.result;
+                    previewLogo.src = e.target.result;
+                    logoPreview.classList.remove('hidden');
+                    if (!previewContent.classList.contains('hidden')) {
+                        previewLogo.classList.remove('hidden');
+                    }
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+        
+        generateBtn.addEventListener('click', function() {
+            generateDocument(currentLanguage);
+            previewPlaceholder.classList.add('hidden');
+            previewContent.classList.remove('hidden');
+            
+            if (logoToggle.checked && previewImage.src) {
+                previewLogo.classList.remove('hidden');
+            }
+        });
+        
+        // Funcionalidad de la barra de herramientas
+        boldBtn.addEventListener('click', () => document.execCommand('bold'));
+        italicBtn.addEventListener('click', () => document.execCommand('italic'));
+        underlineBtn.addEventListener('click', () => document.execCommand('underline'));
+        alignLeftBtn.addEventListener('click', () => document.execCommand('justifyLeft'));
+        alignCenterBtn.addEventListener('click', () => document.execCommand('justifyCenter'));
+        alignRightBtn.addEventListener('click', () => document.execCommand('justifyRight'));
+        alignJustifyBtn.addEventListener('click', () => document.execCommand('justifyFull'));
+        
+        fontSelect.addEventListener('change', function() {
+            document.execCommand('fontName', false, this.value);
+        });
+        
+        fontSizeSelect.addEventListener('change', function() {
+            previewContent.style.fontSize = this.value;
+        });
+        
+        lineHeightSelect.addEventListener('change', function() {
+            previewContent.style.lineHeight = this.value;
+        });
+        
+        // Función para generar el documento con los datos del formulario
+        function generateDocument(language) {
+            const location = document.getElementById('location').value || '';
+            const documentDate = document.getElementById('documentDate').value;
+            const authorityName = document.getElementById('authorityName').value || '';
+            const authorityPosition = document.getElementById('authorityPosition').value || '';
+            
+            const parentName = document.getElementById('parentName').value || '';
+            const parentGender = document.getElementById('parentGender').value;
+            const parentNationality = document.getElementById('parentNationality').value || '';
+            const parentIDType = document.getElementById('parentIDType').value || '';
+            const parentID = document.getElementById('parentID').value || '';
+            const parentResidence = document.getElementById('parentResidence').value || '';
+            const relationship = document.getElementById('relationship').value;
+
+            // Datos del segundo padre (si está activado)
+            const bothParents = bothParentsToggle.checked;
+            const parent2Name = document.getElementById('parent2Name').value || '';
+            const parent2Gender = document.getElementById('parent2Gender').value;
+            const parent2Nationality = document.getElementById('parent2Nationality').value || '';
+            const parent2IDType = document.getElementById('parent2IDType').value || '';
+            const parent2ID = document.getElementById('parent2ID').value || '';
+            const parent2Residence = document.getElementById('parent2Residence').value || '';
+            const parent2Relationship = document.getElementById('parent2Relationship').value;
+            
+            const minorName = document.getElementById('minorName').value || '';
+            const minorGender = document.getElementById('minorGender').value;
+            const minorIDType = document.getElementById('minorIDType').value || '';
+            const minorID = document.getElementById('minorID').value || '';
+            const minorResidence = document.getElementById('minorResidence').value || '';
+            
+            const destination = document.getElementById('destination').value || '';
+            const departureDate = document.getElementById('departureDate').value;
+            const returnDate = document.getElementById('returnDate').value;
+            
+            const accompanyingName = document.getElementById('accompanyingName').value || '';
+            const accompanyingGender = document.getElementById('accompanyingGender').value;
+            const accompanyingNationality = document.getElementById('accompanyingNationality').value || '';
+            const accompanyingIDType = document.getElementById('accompanyingIDType').value || '';
+            const accompanyingID = document.getElementById('accompanyingID').value || '';
+            const accompanyingRelationship = document.getElementById('accompanyingRelationship').value || '';
+            
+            if (language === 'es') {
+                // Términos específicos de género para primer padre
+                const parentGenderTerm = parentGender === 'female' ? 'mujer' : 'hombre';
+                const minorGenderTerm = minorGender === 'female' ? 'la menor' : 'el menor';
+                const minorPossessive = minorGender === 'female' ? (bothParents ? 'nuestra hija' : 'mi hija') : (bothParents ? 'nuestro hijo' : 'mi hijo');
+                const accompanyingGenderTerm = accompanyingGender === 'female' ? 'mujer' : 'hombre';
+                const relationshipTerm = getRelationshipTerm(relationship, parentGender, language);
+                
+                // Funciones auxiliares para formatear identificaciones
+                function formatIDText(idType, idNumber, isMinor = false) {
+                    if (!idType || !idNumber) return '[TIPO Y NÚMERO DE IDENTIFICACIÓN]';
+                    let typeText;
+                    if (idType === 'cedula') {
+                        typeText = isMinor ? 'cédula juvenil' : 'cédula de identidad personal';
+                    } else {
+                        typeText = 'pasaporte';
+                    }
+                    return `${typeText} N. ${idNumber}`;
+                }
+
+                // Usar valores proporcionados o placeholders
+                const locationText = location || '[UBICACIÓN]';
+                const dateText = documentDate ? formatDate(documentDate, language) : '[FECHA]';
+                const authorityNameText = authorityName ? authorityName.toUpperCase() : '[NOMBRE DE LA AUTORIDAD]';
+                const authorityPositionText = authorityPosition ? authorityPosition.toUpperCase() : '[CARGO DE LA AUTORIDAD]';
+                const parentNameText = parentName ? parentName.toUpperCase() : '[NOMBRE DEL PADRE/MADRE/TUTOR]';
+                const parentNationalityText = parentNationality || '[NACIONALIDAD]';
+                const parentIDText = formatIDText(parentIDType, parentID);
+                const parentResidenceText = parentResidence || '[RESIDENCIA]';
+                const minorNameText = minorName ? minorName.toUpperCase() : '[NOMBRE DEL MENOR]';
+                const minorIDText = formatIDText(minorIDType, minorID, true);
+                const minorResidenceText = minorResidence || '[RESIDENCIA DEL MENOR]';
+                const destinationText = destination ? destination.toUpperCase() : '[DESTINO]';
+                const departureDateText = departureDate ? formatDate(departureDate, language, true) : '[FECHA DE SALIDA]';
+                const returnDateText = returnDate ? formatDate(returnDate, language, true) : '[FECHA DE RETORNO]';
+                const accompanyingNameText = accompanyingName ? accompanyingName.toUpperCase() : '[NOMBRE DEL ACOMPAÑANTE]';
+                const accompanyingNationalityText = accompanyingNationality || '[NACIONALIDAD DEL ACOMPAÑANTE]';
+                const accompanyingIDText = formatIDText(accompanyingIDType, accompanyingID);
+                const accompanyingRelationshipText = accompanyingRelationship || '[RELACIÓN CON EL MENOR]';
+                
+                // Obtener día, mes y año para la firma
+                const dayText = documentDate ? getDayNumber(documentDate, language) : '[DÍA]';
+                const monthText = documentDate ? getMonth(documentDate, language) : '[MES]';
+                const yearText = documentDate ? getYear(documentDate, language) : '[AÑO]';
+                
+                let html;
+                
+                if (bothParents) {
+                    // Términos para segundo padre
+                    const parent2GenderTerm = parent2Gender === 'female' ? 'mujer' : 'hombre';
+                    const parent2RelationshipTerm = getRelationshipTerm(parent2Relationship, parent2Gender, language);
+                    const parent2NameText = parent2Name ? parent2Name.toUpperCase() : '[NOMBRE DEL SEGUNDO PADRE/MADRE]';
+                    const parent2NationalityText = parent2Nationality || '[NACIONALIDAD DEL SEGUNDO PADRE]';
+                    const parent2IDText = formatIDText(parent2IDType, parent2ID);
+                    const parent2ResidenceText = parent2Residence || '[RESIDENCIA DEL SEGUNDO PADRE]';
+                    
+                    html = `
+                        <p>${locationText}, ${dateText}</p>
+                        <p class="text-center font-bold mt-4 mb-4">CARTA DE AUTORIZACIÓN DE SALIDA DE MENOR</p>
+                        <p>Señor,<br>
+                        <strong>LICENCIADO ${authorityNameText}</strong>,<br>
+                        <strong>${authorityPositionText}</strong><br>
+                        <strong>E.S.D.</strong></p>
+                        
+                        <p class="mt-4">Quienes suscriben, <strong>${parentNameText}</strong>, ${parentGenderTerm}, de nacionalidad ${parentNationalityText}, portador${parentGender === 'female' ? 'a' : ''} de ${parentIDText}, y <strong>${parent2NameText}</strong>, ${parent2GenderTerm}, de nacionalidad ${parent2NationalityText}, portador${parent2Gender === 'female' ? 'a' : ''} de ${parent2IDText}, ${parentResidenceText === parent2ResidenceText ? `ambos con residencia en ${parentResidenceText}` : `residentes de ${parentResidenceText} y ${parent2ResidenceText} respectivamente`}, en nuestra calidad de padres de ${minorGenderTerm} <strong>${minorNameText}</strong>, con ${minorIDText}, residente de ${minorResidenceText}, por este medio otorgamos nuestro consentimiento expreso para que ${minorPossessive} viaje fuera del país.</p>
+                        
+                        <p class="mt-4">Autorizamos que <strong>${minorNameText}</strong> salga de ${parentResidenceText} con destino a <strong>${destinationText}</strong>, el día <strong>${departureDateText}</strong>, en compañía de <strong>${accompanyingNameText}</strong>, ${accompanyingGenderTerm}, mayor de edad, de nacionalidad ${accompanyingNationalityText}, con ${accompanyingIDText}, quien es ${accompanyingRelationshipText} de ${minorGender === 'female' ? 'la' : 'el'} menor y retorne al país el día <strong>${returnDateText}</strong>.</p>
+                        
+                        <p class="mt-4">Para los fines legales correspondientes, firmamos el presente documento en ${locationText}, a los ${dayText} días del mes de ${monthText} del año ${yearText}.</p>
+                        
+                        <p class="mt-8"><strong>FIRMAS:</strong></p>
+                        
+                        <div class="grid grid-cols-2 gap-8 mt-12">
+                            <div>
+                                <p><strong>${parentNameText}</strong><br>
+                                <strong>C.I.P:</strong> <strong>${parentIDText}</strong></p>
+                            </div>
+                            <div>
+                                <p><strong>${parent2NameText}</strong><br>
+                                <strong>C.I.P:</strong> <strong>${parent2IDText}</strong></p>
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    html = `
+                        <p>${locationText}, ${dateText}</p>
+                        <p class="text-center font-bold mt-4 mb-4">CARTA DE AUTORIZACIÓN DE SALIDA DE MENOR</p>
+                        <p>Señor,<br>
+                        <strong>LICENCIADO ${authorityNameText}</strong>,<br>
+                        <strong>${authorityPositionText}</strong><br>
+                        <strong>E.S.D.</strong></p>
+                        
+                        <p class="mt-4">Quien suscribe, <strong>${parentNameText}</strong>, ${parentGenderTerm}, de nacionalidad ${parentNationalityText}, portador${parentGender === 'female' ? 'a' : ''} de ${parentIDText}, residente de ${parentResidenceText}, en mi calidad de ${relationshipTerm} de ${minorGenderTerm} <strong>${minorNameText}</strong>, con ${minorIDText}, residente de ${minorResidenceText}, por este medio otorgo mi consentimiento expreso para que ${minorPossessive} viaje fuera del país.</p>
+                        
+                        <p class="mt-4">Autorizo que <strong>${minorNameText}</strong> salga de ${parentResidenceText} con destino a <strong>${destinationText}</strong>, el día <strong>${departureDateText}</strong>, en compañía de <strong>${accompanyingNameText}</strong>, ${accompanyingGenderTerm}, mayor de edad, de nacionalidad ${accompanyingNationalityText}, con ${accompanyingIDText}, quien es ${accompanyingRelationshipText} de ${minorGender === 'female' ? 'la' : 'el'} menor y retorne al país el día <strong>${returnDateText}</strong>.</p>
+                        
+                        <p class="mt-4">Para los fines legales correspondientes, firmo el presente documento en ${locationText}, a los ${dayText} días del mes de ${monthText} del año ${yearText}.</p>
+                        
+                        <p class="mt-8"><strong>FIRMA:</strong></p>
+                        
+                        <p class="mt-12"><strong>${parentNameText}</strong><br>
+                        <strong>C.I.P:</strong> <strong>${parentIDText}</strong></p>
+                    `;
+                }
+                
+                previewContent.innerHTML = html;
+            } else {
+                // Versión en inglés
+                const parentGenderTerm = parentGender === 'female' ? 'female' : 'male';
+                const minorGenderTerm = minorGender === 'female' ? 'the minor' : 'the minor';
+                const minorPossessive = minorGender === 'female' ? (bothParents ? 'our daughter' : 'my daughter') : (bothParents ? 'our son' : 'my son');
+                const accompanyingGenderTerm = accompanyingGender === 'female' ? 'female' : 'male';
+                const relationshipTerm = getRelationshipTerm(relationship, parentGender, language);
+                
+                // Usar valores proporcionados o placeholders
+                const locationText = location || '[LOCATION]';
+                const dateText = documentDate ? formatDate(documentDate, language) : '[DATE]';
+                const authorityNameText = authorityName ? authorityName.toUpperCase() : '[AUTHORITY NAME]';
+                const authorityPositionText = authorityPosition ? authorityPosition.toUpperCase() : '[AUTHORITY POSITION]';
+                const parentNameText = parentName ? parentName.toUpperCase() : '[PARENT/GUARDIAN NAME]';
+                const parentNationalityText = parentNationality || '[NATIONALITY]';
+                const parentIDText = parentID || '[ID NUMBER]';
+                const parentResidenceText = parentResidence || '[RESIDENCE]';
+                const minorNameText = minorName ? minorName.toUpperCase() : '[MINOR NAME]';
+                const minorIDText = minorID || '[MINOR ID]';
+                const minorResidenceText = minorResidence || '[MINOR RESIDENCE]';
+                const destinationText = destination ? destination.toUpperCase() : '[DESTINATION]';
+                const departureDateText = departureDate ? formatDate(departureDate, language, true) : '[DEPARTURE DATE]';
+                const returnDateText = returnDate ? formatDate(returnDate, language, true) : '[RETURN DATE]';
+                const accompanyingNameText = accompanyingName ? accompanyingName.toUpperCase() : '[ACCOMPANYING PERSON NAME]';
+                const accompanyingNationalityText = accompanyingNationality || '[ACCOMPANYING PERSON NATIONALITY]';
+                const accompanyingIDText = accompanyingID || '[ACCOMPANYING PERSON ID]';
+                const accompanyingRelationshipText = accompanyingRelationship || '[RELATIONSHIP TO MINOR]';
+                
+                // Obtener día, mes y año para la firma
+                const dayText = documentDate ? getDayNumber(documentDate, language) : '[DAY]';
+                const monthText = documentDate ? getMonth(documentDate, language) : '[MONTH]';
+                const yearText = documentDate ? getYear(documentDate, language) : '[YEAR]';
+                
+                let html;
+                
+                if (bothParents) {
+                    const parent2GenderTerm = parent2Gender === 'female' ? 'female' : 'male';
+                    const parent2RelationshipTerm = getRelationshipTerm(parent2Relationship, parent2Gender, language);
+                    const parent2NameText = parent2Name ? parent2Name.toUpperCase() : '[SECOND PARENT NAME]';
+                    const parent2NationalityText = parent2Nationality || '[SECOND PARENT NATIONALITY]';
+                    const parent2IDText = parent2ID || '[SECOND PARENT ID]';
+                    const parent2ResidenceText = parent2Residence || '[SECOND PARENT RESIDENCE]';
+                    
+                    html = `
+                        <p>${locationText}, ${dateText}</p>
+                        <p class="text-center font-bold mt-4 mb-4">MINOR TRAVEL AUTHORIZATION LETTER</p>
+                        <p>To:<br>
+                        ${authorityNameText},<br>
+                        ${authorityPositionText}<br>
+                        </p>
+                        
+                        <p class="mt-4">We, the undersigned, <strong>${parentNameText}</strong>, ${parentGenderTerm}, of ${parentNationalityText} nationality, holder of ID number <strong>${parentIDText}</strong>, resident of ${parentResidenceText}, and <strong>${parent2NameText}</strong>, ${parent2GenderTerm}, of ${parent2NationalityText} nationality, holder of ID number <strong>${parent2IDText}</strong>, resident of ${parent2ResidenceText}, in our capacity as parents of ${minorGenderTerm} <strong>${minorNameText}</strong>, with ID number <strong>${minorIDText}</strong>, resident of ${minorResidenceText}, hereby grant our express consent for ${minorPossessive} to travel outside the country.</p>
+                        
+                        <p class="mt-4">We authorize <strong>${minorNameText}</strong> to leave ${parentResidenceText} with destination to <strong>${destinationText}</strong>, on <strong>${departureDateText}</strong>, accompanied by <strong>${accompanyingNameText}</strong>, ${accompanyingGenderTerm}, of legal age, of ${accompanyingNationalityText} nationality, with ID number <strong>${accompanyingIDText}</strong>, who is the minor's ${accompanyingRelationshipText} and to return to the country on <strong>${returnDateText}</strong>.</p>
+                        
+                        <p class="mt-4">For all legal purposes, we sign this document in ${locationText}, on the ${dayText} day of ${monthText} of the year ${yearText}.</p>
+                        
+                        <p class="mt-8">SIGNATURES:</p>
+                        
+                        <div class="grid grid-cols-2 gap-8 mt-12">
+                            <div>
+                                <p><strong>${parentNameText}</strong><br>
+                                ID: <strong>${parentIDText}</strong></p>
+                            </div>
+                            <div>
+                                <p><strong>${parent2NameText}</strong><br>
+                                ID: <strong>${parent2IDText}</strong></p>
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    html = `
+                        <p>${locationText}, ${dateText}</p>
+                        <p class="text-center font-bold mt-4 mb-4">MINOR TRAVEL AUTHORIZATION LETTER</p>
+                        <p>To:<br>
+                        ${authorityNameText},<br>
+                        ${authorityPositionText}<br>
+                        </p>
+                        
+                        <p class="mt-4">I, the undersigned, <strong>${parentNameText}</strong>, ${parentGenderTerm}, of ${parentNationalityText} nationality, holder of ID number <strong>${parentIDText}</strong>, resident of ${parentResidenceText}, in my capacity as ${relationshipTerm} of ${minorGenderTerm} <strong>${minorNameText}</strong>, with ID number <strong>${minorIDText}</strong>, resident of ${minorResidenceText}, hereby grant my express consent for ${minorPossessive} to travel outside the country.</p>
+                        
+                        <p class="mt-4">I authorize <strong>${minorNameText}</strong> to leave ${parentResidenceText} with destination to <strong>${destinationText}</strong>, on <strong>${departureDateText}</strong>, accompanied by <strong>${accompanyingNameText}</strong>, ${accompanyingGenderTerm}, of legal age, of ${accompanyingNationalityText} nationality, with ID number <strong>${accompanyingIDText}</strong>, who is the minor's ${accompanyingRelationshipText} and to return to the country on <strong>${returnDateText}</strong>.</p>
+                        
+                        <p class="mt-4">For all legal purposes, I sign this document in ${locationText}, on the ${dayText} day of ${monthText} of the year ${yearText}.</p>
+                        
+                        <p class="mt-8">SIGNATURE:</p>
+                        
+                        <p class="mt-12"><strong>${parentNameText}</strong><br>
+                        ID: <strong>${parentIDText}</strong></p>
+                    `;
+                }
+                
+                previewContent.innerHTML = html;
+            }
+        }
+        
+        // Funciones de formato de fecha
+        function formatDate(dateString, language, uppercase = false) {
+            if (!dateString) return language === 'es' ? '25 de febrero de 2025' : 'February 25, 2025';
+            
+            const date = new Date(dateString + 'T00:00:00');
+            const day = date.getDate();
+            const monthIndex = date.getMonth();
+            const year = date.getFullYear();
+            
+            if (language === 'es') {
+                const months = [
+                    'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio',
+                    'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'
+                ];
+                
+                let month = months[monthIndex];
+                if (uppercase) {
+                    month = month.toUpperCase();
+                    return `${day} DE ${month} DE ${year}`;
+                }
+                
+                return `${day} de ${month} de ${year}`;
+            } else {
+                const months = [
+                    'January', 'February', 'March', 'April', 'May', 'June',
+                    'July', 'August', 'September', 'October', 'November', 'December'
+                ];
+                
+                let month = months[monthIndex];
+                if (uppercase) {
+                    month = month.toUpperCase();
+                    return `${month} ${day}, ${year}`;
+                }
+                
+                return `${month} ${day}, ${year}`;
+            }
+        }
+        
+        function getDayNumber(dateString, language) {
+            if (!dateString) return language === 'es' ? '25' : '25th';
+            
+            const date = new Date(dateString + 'T00:00:00');
+            const day = date.getDate();
+            
+            if (language === 'es') {
+                return day.toString();
+            } else {
+                // Agregar sufijo ordinal
+                if (day > 3 && day < 21) return day + 'th';
+                switch (day % 10) {
+                    case 1: return day + 'st';
+                    case 2: return day + 'nd';
+                    case 3: return day + 'rd';
+                    default: return day + 'th';
+                }
+            }
+        }
+        
+        function getMonth(dateString, language) {
+            if (!dateString) return language === 'es' ? 'febrero' : 'FEBRUARY';
+            
+            const date = new Date(dateString + 'T00:00:00');
+            const monthIndex = date.getMonth();
+            
+            if (language === 'es') {
+                const months = [
+                    'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio',
+                    'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'
+                ];
+                return months[monthIndex];
+            } else {
+                const months = [
+                    'JANUARY', 'FEBRUARY', 'MARCH', 'APRIL', 'MAY', 'JUNE',
+                    'JULY', 'AUGUST', 'SEPTEMBER', 'OCTOBER', 'NOVEMBER', 'DECEMBER'
+                ];
+                return months[monthIndex];
+            }
+        }
+        
+        function getYear(dateString, language) {
+            if (!dateString) return '2025';
+            
+            const date = new Date(dateString + 'T00:00:00');
+            return date.getFullYear().toString();
+        }
+        
+        function getRelationshipTerm(relationship, gender, language) {
+            if (language === 'es') {
+                if (relationship === 'mother') return 'madre';
+                if (relationship === 'father') return 'padre';
+                return gender === 'female' ? 'tutora legal' : 'tutor legal';
+            } else {
+                if (relationship === 'mother') return 'mother';
+                if (relationship === 'father') return 'father';
+                return 'legal guardian';
+            }
+        }
+        
+        // Actualizar idioma para todos los elementos de la interfaz
+        function updateLanguage(language) {
+            const translations = {
+                // Encabezado
+                'formTitle': language === 'es' ? 'Información del Documento' : 'Document Information',
+                'previewTitle': language === 'es' ? 'Vista Previa del Documento' : 'Document Preview',
+                'logoToggleLabel': language === 'es' ? 'Incluir Logo' : 'Include Logo',
+                'logoUploadLabel': language === 'es' ? 'Subir Logo:' : 'Upload Logo:',
+                'bothParentsLabel': language === 'es' ? 'Ambos padres autorizan' : 'Both parents authorize',
+                'secondParentTitle': language === 'es' ? 'Información del Segundo Padre/Madre' : 'Second Parent Information',
+                
+                // Fecha y ubicación
+                'dateLocationTitle': language === 'es' ? 'Fecha y Ubicación' : 'Date and Location',
+                'locationLabel': language === 'es' ? 'Ubicación:' : 'Location:',
+                'dateLabel': language === 'es' ? 'Fecha:' : 'Date:',
+                
+                // Autoridad
+                'authorityTitle': language === 'es' ? 'Información de la Autoridad' : 'Authority Information',
+                'authorityNameLabel': language === 'es' ? 'Nombre de la Autoridad:' : 'Authority Name:',
+                'authorityPositionLabel': language === 'es' ? 'Cargo de la Autoridad:' : 'Authority Position:',
+                
+                // Padre/Madre/Tutor
+                'parentTitle': language === 'es' ? 'Información del Padre/Madre/Tutor' : 'Parent/Guardian Information',
+                'parentNameLabel': language === 'es' ? 'Nombre Completo:' : 'Full Name:',
+                'parentGenderLabel': language === 'es' ? 'Género:' : 'Gender:',
+                'parentNationalityLabel': language === 'es' ? 'Nacionalidad:' : 'Nationality:',
+                'parentIDLabel': language === 'es' ? 'Tipo y Número de Identificación:' : 'ID Type and Number:',
+                'parentResidenceLabel': language === 'es' ? 'Residencia:' : 'Residence:',
+                'relationshipLabel': language === 'es' ? 'Relación con el Menor:' : 'Relationship to Minor:',
+                
+                // Segundo padre/madre
+                'parent2NameLabel': language === 'es' ? 'Nombre Completo:' : 'Full Name:',
+                'parent2GenderLabel': language === 'es' ? 'Género:' : 'Gender:',
+                'parent2NationalityLabel': language === 'es' ? 'Nacionalidad:' : 'Nationality:',
+                'parent2IDLabel': language === 'es' ? 'Tipo y Número de Identificación:' : 'ID Type and Number:',
+                'parent2ResidenceLabel': language === 'es' ? 'Residencia:' : 'Residence:',
+                'parent2RelationshipLabel': language === 'es' ? 'Relación con el Menor:' : 'Relationship to Minor:',
+                
+                // Menor
+                'minorTitle': language === 'es' ? 'Información del Menor' : 'Minor Information',
+                'minorNameLabel': language === 'es' ? 'Nombre Completo:' : 'Full Name:',
+                'minorGenderLabel': language === 'es' ? 'Género:' : 'Gender:',
+                'minorIDLabel': language === 'es' ? 'Tipo y Número de Identificación:' : 'ID Type and Number:',
+                'minorResidenceLabel': language === 'es' ? 'Residencia:' : 'Residence:',
+                
+                // Viaje
+                'travelTitle': language === 'es' ? 'Información del Viaje' : 'Travel Information',
+                'destinationLabel': language === 'es' ? 'Destino:' : 'Destination:',
+                'departureDateLabel': language === 'es' ? 'Fecha de Salida:' : 'Departure Date:',
+                'returnDateLabel': language === 'es' ? 'Fecha de Retorno:' : 'Return Date:',
+                
+                // Acompañante
+                'accompanyingTitle': language === 'es' ? 'Información de la Persona Acompañante' : 'Accompanying Person Information',
+                'accompanyingNameLabel': language === 'es' ? 'Nombre Completo:' : 'Full Name:',
+                'accompanyingGenderLabel': language === 'es' ? 'Género:' : 'Gender:',
+                'accompanyingNationalityLabel': language === 'es' ? 'Nacionalidad:' : 'Nationality:',
+                'accompanyingIDLabel': language === 'es' ? 'Tipo y Número de Identificación:' : 'ID Type and Number:',
+                'accompanyingRelationshipLabel': language === 'es' ? 'Relación con el Menor:' : 'Relationship to Minor:',
+                
+                // Opciones de género
+                'femaleOption': language === 'es' ? 'Femenino' : 'Female',
+                'maleOption': language === 'es' ? 'Masculino' : 'Male',
+                'minorFemaleOption': language === 'es' ? 'Femenino' : 'Female',
+                'minorMaleOption': language === 'es' ? 'Masculino' : 'Male',
+                'accompanyingFemaleOption': language === 'es' ? 'Femenino' : 'Female',
+                'accompanyingMaleOption': language === 'es' ? 'Masculino' : 'Male',
+                'parent2FemaleOption': language === 'es' ? 'Femenino' : 'Female',
+                'parent2MaleOption': language === 'es' ? 'Masculino' : 'Male',
+                
+                // Opciones de relación
+                'motherOption': language === 'es' ? 'Madre' : 'Mother',
+                'fatherOption': language === 'es' ? 'Padre' : 'Father',
+                'guardianOption': language === 'es' ? 'Tutor Legal' : 'Legal Guardian',
+                'parent2MotherOption': language === 'es' ? 'Madre' : 'Mother',
+                'parent2FatherOption': language === 'es' ? 'Padre' : 'Father',
+                'parent2GuardianOption': language === 'es' ? 'Tutor Legal' : 'Legal Guardian',
+                
+                // Botones y acciones
+                'generateBtn': language === 'es' ? 'Generar Autorización' : 'Generate Authorization',
+                'placeholderTitle': language === 'es' ? 'Vista Previa no Disponible' : 'Preview Not Available',
+                'placeholderText': language === 'es' ? 'Haga clic en "Generar Autorización" para ver la vista previa del documento.' : 'Click "Generate Authorization" to see the document preview.',
+                
+                // Footer
+                'footerTitle': language === 'es' ? 'Generador de Autorización de Salida de Menor A&B' : 'A&B Minor Travel Authorization Generator',
+                'footerDescription': language === 'es' ? 'Cree documentos profesionales de autorización de viaje para menores de manera rápida y sencilla.' : 'Create professional minor travel authorization documents quickly and easily.',
+                'quickLinksTitle': language === 'es' ? 'Enlaces Rápidos' : 'Quick Links',
+                'homeLink': language === 'es' ? 'Inicio' : 'Home',
+                'aboutLink': language === 'es' ? 'Acerca de' : 'About',
+                'contactLink': language === 'es' ? 'Contacto' : 'Contact',
+                'privacyLink': language === 'es' ? 'Política de Privacidad' : 'Privacy Policy',
+                'contactTitle': language === 'es' ? 'Contáctenos' : 'Contact Us',
+                'copyright': language === 'es' ? '© 2024 Generador de Autorización de Salida de Menor A&B. Todos los derechos reservados.' : '© 2024 A&B Minor Travel Authorization Generator. All rights reserved.',
+                'codeCopy': language === 'es' ? 'Copiar' : 'Copy'
+            };
+            
+            // Actualizar todos los elementos de texto
+            Object.keys(translations).forEach(id => {
+                const element = document.getElementById(id);
+                if (element) {
+                    if (element.tagName === 'BUTTON' || element.tagName === 'SPAN') {
+                        element.textContent = translations[id];
+                    } else {
+                        element.textContent = translations[id];
+                    }
+                }
+            });
+            
+            // Actualizar placeholders
+            if (language === 'es') {
+                document.getElementById('location').placeholder = 'ej. Ciudad de Panamá';
+                document.getElementById('authorityName').placeholder = 'ej. Carlos Rodríguez Gómez';
+                document.getElementById('authorityPosition').placeholder = 'ej. DIRECTOR GENERAL DEL SERVICIO NACIONAL DE MIGRACIÓN';
+                document.getElementById('parentName').placeholder = 'ej. María Pérez González';
+                document.getElementById('parentNationality').placeholder = 'ej. panameña';
+                document.getElementById('parentID').placeholder = 'ej. cédula de identidad personal N. 8-123-456';
+                document.getElementById('parentResidence').placeholder = 'ej. República de Panamá';
+                document.getElementById('parent2Name').placeholder = 'ej. José González Martínez';
+                document.getElementById('parent2Nationality').placeholder = 'ej. panameña';
+                document.getElementById('parent2ID').placeholder = 'ej. cédula de identidad personal N. 8-654-321';
+                document.getElementById('parent2Residence').placeholder = 'ej. República de Panamá';
+                document.getElementById('minorName').placeholder = 'ej. Ana Sofía Pérez Martínez';
+                document.getElementById('minorID').placeholder = 'ej. cédula juvenil N. 8-987-654';
+                document.getElementById('minorResidence').placeholder = 'ej. República de Panamá';
+                document.getElementById('destination').placeholder = 'ej. MADRID, ESPAÑA';
+                document.getElementById('accompanyingName').placeholder = 'ej. Juan Carlos Martínez López';
+                document.getElementById('accompanyingNationality').placeholder = 'ej. española';
+                document.getElementById('accompanyingID').placeholder = 'ej. pasaporte N. PAB123456';
+                document.getElementById('accompanyingRelationship').placeholder = 'ej. tío';
+            } else {
+                document.getElementById('location').placeholder = 'e.g. Panama City';
+                document.getElementById('authorityName').placeholder = 'e.g. Carlos Rodriguez Gomez';
+                document.getElementById('authorityPosition').placeholder = 'e.g. DIRECTOR GENERAL OF NATIONAL MIGRATION SERVICE';
+                document.getElementById('parentName').placeholder = 'e.g. Maria Perez Gonzalez';
+                document.getElementById('parentNationality').placeholder = 'e.g. Panamanian';
+                document.getElementById('parentID').placeholder = 'e.g. identity card N. 8-123-456';
+                document.getElementById('parentResidence').placeholder = 'e.g. Republic of Panama';
+                document.getElementById('parent2Name').placeholder = 'e.g. Jose Gonzalez Martinez';
+                document.getElementById('parent2Nationality').placeholder = 'e.g. Panamanian';
+                document.getElementById('parent2ID').placeholder = 'e.g. identity card N. 8-654-321';
+                document.getElementById('parent2Residence').placeholder = 'e.g. Republic of Panama';
+                document.getElementById('minorName').placeholder = 'e.g. Ana Sofia Perez Martinez';
+                document.getElementById('minorID').placeholder = 'e.g. youth ID N. 8-987-654';
+                document.getElementById('minorResidence').placeholder = 'e.g. Republic of Panama';
+                document.getElementById('destination').placeholder = 'e.g. MADRID, SPAIN';
+                document.getElementById('accompanyingName').placeholder = 'e.g. Juan Carlos Martinez Lopez';
+                document.getElementById('accompanyingNationality').placeholder = 'e.g. Spanish';
+                document.getElementById('accompanyingID').placeholder = 'e.g. passport N. PAB123456';
+                document.getElementById('accompanyingRelationship').placeholder = 'e.g. uncle';
+            }
+        }
+        
+        // Funcionalidad de los botones de acción
+        pdfBtn.addEventListener('click', function() {
+            if (previewContent.classList.contains('hidden') || !previewContent.innerHTML.trim()) {
+                alert(currentLanguage === 'es' ? 'Primero debe generar el documento' : 'You must generate the document first');
+                return;
+            }
+            
+            // Verificar que las librerías estén cargadas
+            if (typeof window.jspdf === 'undefined' && typeof jsPDF === 'undefined') {
+                alert(currentLanguage === 'es' ? 'Error: Biblioteca PDF no cargada' : 'Error: PDF library not loaded');
+                return;
+            }
+            
+            if (typeof html2canvas === 'undefined') {
+                alert(currentLanguage === 'es' ? 'Error: Biblioteca Canvas no cargada' : 'Error: Canvas library not loaded');
+                return;
+            }
+            
+            // Crear elemento para capturar en PDF
+            const pdfElement = document.createElement('div');
+            pdfElement.style.cssText = `
+                font-family: 'Times New Roman', Times, serif;
+                font-size: 12pt;
+                line-height: 1.5;
+                text-align: justify;
+                padding: 2.54cm;
+                background-color: white;
+                width: 8.5in;
+                min-height: 14in;
+                position: absolute;
+                left: -9999px;
+                top: -9999px;
+            `;
+            
+            // Agregar logo si existe
+            const logo = document.getElementById('previewLogo');
+            if (logo && !logo.classList.contains('hidden')) {
+                const logoDiv = document.createElement('div');
+                logoDiv.style.cssText = 'margin-bottom: 30px; text-align: left;';
+                const logoClone = logo.cloneNode(true);
+                logoClone.style.cssText = 'max-width: 150px; max-height: 80px; display: block;';
+                logoDiv.appendChild(logoClone);
+                pdfElement.appendChild(logoDiv);
+            }
+            
+            // Agregar contenido del documento
+            const contentDiv = document.createElement('div');
+            contentDiv.innerHTML = previewContent.innerHTML;
+            contentDiv.style.cssText = 'clear: both;';
+            pdfElement.appendChild(contentDiv);
+            
+            document.body.appendChild(pdfElement);
+            
+            html2canvas(pdfElement, {
+                scale: 2,
+                useCORS: true,
+                logging: false,
+                backgroundColor: 'white',
+                width: pdfElement.scrollWidth,
+                height: pdfElement.scrollHeight
+            }).then(canvas => {
+                const imgData = canvas.toDataURL('image/png');
+                try {
+                    // Usar la forma correcta de instanciar jsPDF con tamaño legal
+                    const pdf = window.jspdf ? new window.jspdf.jsPDF({
+                        orientation: 'portrait',
+                        unit: 'mm',
+                        format: 'legal'
+                    }) : new jsPDF({
+                        orientation: 'portrait',
+                        unit: 'mm',
+                        format: 'legal'
+                    });
+                    
+                    const imgProps = pdf.getImageProperties(imgData);
+                    const pageWidth = 216; // 8.5 pulgadas en mm
+                    const pageHeight = 356; // 14 pulgadas en mm
+                    const imgHeight = (imgProps.height * pageWidth) / imgProps.width;
+                    
+                    pdf.addImage(imgData, 'PNG', 0, 0, pageWidth, Math.min(imgHeight, pageHeight));
+                    pdf.save(currentLanguage === 'es' ? 'autorizacion_salida_menor.pdf' : 'minor_travel_authorization.pdf');
+                    
+                    showNotification(currentLanguage === 'es' ? 'PDF descargado exitosamente' : 'PDF downloaded successfully', 'success');
+                    
+                } catch (error) {
+                    console.error('Error al generar PDF:', error);
+                    showNotification(currentLanguage === 'es' ? 'Error al generar PDF' : 'Error generating PDF', 'error');
+                }
+                
+                // Limpiar elemento temporal
+                if (document.body.contains(pdfElement)) {
+                    document.body.removeChild(pdfElement);
+                }
+            }).catch(error => {
+                console.error('Error al capturar imagen:', error);
+                showNotification(currentLanguage === 'es' ? 'Error al procesar el documento' : 'Error processing document', 'error');
+                if (document.body.contains(pdfElement)) {
+                    document.body.removeChild(pdfElement);
+                }
+            });
+        });
+        
+        docBtn.addEventListener('click', function() {
+            if (previewContent.classList.contains('hidden') || !previewContent.innerHTML.trim()) {
+                alert(currentLanguage === 'es' ? 'Primero debe generar el documento' : 'You must generate the document first');
+                return;
+            }
+            
+            const header = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
+                <head>
+                    <meta charset="utf-8">
+                    <title>Autorización de Salida de Menor</title>
+                    <style>
+                        body { font-family: 'Times New Roman', serif; font-size: 12pt; line-height: 1.5; text-align: justify; margin: 2.54cm; }
+                        .text-center { text-align: center; }
+                        .font-bold { font-weight: bold; }
+                        .mt-4 { margin-top: 1rem; }
+                        .mt-8 { margin-top: 2rem; }
+                        .mt-12 { margin-top: 3rem; }
+                        .mb-4 { margin-bottom: 1rem; }
+                        .grid { display: table; width: 100%; }
+                        .grid > div { display: table-cell; width: 50%; padding: 0 1rem; vertical-align: top; }
+                        p { margin-bottom: 1em; }
+                        strong { font-weight: bold; }
+                        img { max-width: 150px; max-height: 80px; display: block; margin-bottom: 20px; }
+                    </style>
+                </head>
+                <body>`;
+            const footer = '</body></html>';
+            
+            // Crear contenido completo
+            let documentContent = '';
+            
+            // Agregar logo si existe
+            const logo = document.getElementById('previewLogo');
+            if (logo && !logo.classList.contains('hidden')) {
+                documentContent += `<div style="margin-bottom: 30px;"><img src="${logo.src}" style="max-width: 150px; max-height: 80px; display: block;"></div>`;
+            }
+            
+            // Crear div temporal para limpiar el contenido
+            const tempDiv = document.createElement('div');
+            tempDiv.innerHTML = previewContent.innerHTML;
+            documentContent += tempDiv.innerHTML;
+            
+            const sourceHTML = header + documentContent + footer;
+            
+            const source = 'data:application/vnd.ms-word;charset=utf-8,' + encodeURIComponent(sourceHTML);
+            const fileDownload = document.createElement('a');
+            document.body.appendChild(fileDownload);
+            fileDownload.href = source;
+            fileDownload.download = currentLanguage === 'es' ? 'autorizacion_salida_menor.doc' : 'minor_travel_authorization.doc';
+            fileDownload.click();
+            document.body.removeChild(fileDownload);
+            
+            // Mostrar notificación de éxito
+            const notification = document.createElement('div');
+            notification.textContent = currentLanguage === 'es' ? 'Documento Word descargado exitosamente' : 'Word document downloaded successfully';
+            notification.style.cssText = `
+                position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+                background: #0050A0; color: white; padding: 10px 20px;
+                border-radius: 4px; z-index: 1000;
+            `;
+            document.body.appendChild(notification);
+            setTimeout(() => document.body.removeChild(notification), 3000);
+        });
+        
+        googleDocsBtn.addEventListener('click', function() {
+            if (previewContent.classList.contains('hidden') || !previewContent.innerHTML.trim()) {
+                alert(currentLanguage === 'es' ? 'Primero debe generar el documento' : 'You must generate the document first');
+                return;
+            }
+            
+            // Crear contenido completo del documento
+            let documentContent = '';
+            
+            // Agregar logo si existe
+            const logo = document.getElementById('previewLogo');
+            if (logo && !logo.classList.contains('hidden')) {
+                documentContent += `<div style="margin-bottom: 30px;"><img src="${logo.src}" style="max-width: 150px; max-height: 80px;"></div>`;
+            }
+            
+            const tempDiv = document.createElement('div');
+            tempDiv.innerHTML = previewContent.innerHTML;
+            documentContent += tempDiv.innerHTML;
+            
+            const docContent = `<!DOCTYPE html>
+                <html>
+                    <head>
+                        <meta charset="UTF-8">
+                        <title>Autorización de Salida de Menor</title>
+                        <style>
+                            body { 
+                                font-family: 'Times New Roman', serif; 
+                                font-size: 12pt; 
+                                line-height: 1.5; 
+                                text-align: justify; 
+                                padding: 2.54cm; 
+                                position: relative;
+                            }
+                            .text-center { text-align: center; }
+                            .font-bold { font-weight: bold; }
+                            .mt-4 { margin-top: 1rem; }
+                            .mt-8 { margin-top: 2rem; }
+                            .mt-12 { margin-top: 3rem; }
+                            .mb-4 { margin-bottom: 1rem; }
+                            .grid { display: table; width: 100%; }
+                            .grid > div { display: table-cell; width: 50%; padding: 0 1rem; vertical-align: top; }
+                            p { margin-bottom: 1em; }
+                            strong { font-weight: bold; }
+                            img { max-width: 150px; max-height: 80px; display: block; margin-bottom: 20px; }
+                        </style>
+                    </head>
+                    <body>
+                        <div style="padding: 2.54cm; font-family: 'Times New Roman', serif; font-size: 12pt; line-height: 1.5; text-align: justify; position: relative;">
+                            ${documentContent}
+                        </div>
+                    </body>
+                    </html>`;
+            
+            const blob = new Blob([docContent], { type: 'text/html;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = currentLanguage === 'es' ? 'autorizacion_salida_menor.html' : 'minor_travel_authorization.html';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            
+            // Mostrar notificación de éxito
+            const notification = document.createElement('div');
+            notification.textContent = currentLanguage === 'es' ? 'Archivo HTML descargado para Google Docs' : 'HTML file downloaded for Google Docs';
+            notification.style.cssText = `
+                position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+                background: #1A56DB; color: white; padding: 10px 20px;
+                border-radius: 4px; z-index: 1000;
+            `;
+            document.body.appendChild(notification);
+            setTimeout(() => document.body.removeChild(notification), 3000);
+        });
+        
+        printBtn.addEventListener('click', function() {
+            if (previewContent.classList.contains('hidden') || !previewContent.innerHTML.trim()) {
+                alert(currentLanguage === 'es' ? 'Primero debe generar el documento' : 'You must generate the document first');
+                return;
+            }
+            
+            // Crear contenido para impresión
+            let printContent = '';
+            
+            // Agregar logo si existe
+            const logo = document.getElementById('previewLogo');
+            if (logo && !logo.classList.contains('hidden')) {
+                printContent += `<div style="margin-bottom: 30px; text-align: left;"><img src="${logo.src}" style="max-width: 150px; max-height: 80px; display: block;"></div>`;
+            }
+            
+            // Agregar contenido del documento
+            printContent += previewContent.innerHTML;
+            
+            // Crear ventana de impresión
+            const printWindow = window.open('', '_blank');
+            
+            if (printWindow) {
+                printWindow.document.write(`
+                    <!DOCTYPE html>
+                    <html>
+                    <head>
+                        <title>Autorización de Salida de Menor</title>
+                        <style>
+                            body {
+                                font-family: 'Times New Roman', serif;
+                                font-size: 12pt;
+                                line-height: 1.5;
+                                margin: 2.54cm;
+                                color: #000;
+                                text-align: justify;
+                            }
+                            .text-center { text-align: center; }
+                            .font-bold { font-weight: bold; }
+                            .mt-4 { margin-top: 1rem; }
+                            .mt-8 { margin-top: 2rem; }
+                            .mt-12 { margin-top: 3rem; }
+                            .mb-4 { margin-bottom: 1rem; }
+                            .grid { display: table; width: 100%; }
+                            .grid > div { display: table-cell; width: 50%; padding: 0 1rem; vertical-align: top; }
+                            p { margin-bottom: 1em; }
+                            strong { font-weight: bold; }
+                            img { max-width: 150px; max-height: 80px; display: block; margin-bottom: 20px; }
+                            @media print {
+                                body { margin: 2.54cm; }
+                            }
+                        </style>
+                    </head>
+                    <body>
+                        ${printContent}
+                    </body>
+                    </html>
+                `);
+                
+                printWindow.document.close();
+                printWindow.focus();
+                printWindow.print();
+                printWindow.close();
+                
+                // Mostrar notificación de éxito
+                const notification = document.createElement('div');
+                notification.textContent = currentLanguage === 'es' ? 'Enviando a impresora...' : 'Sending to printer...';
+                notification.style.cssText = `
+                    position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+                    background: #374151; color: white; padding: 10px 20px;
+                    border-radius: 4px; z-index: 1000;
+                `;
+                document.body.appendChild(notification);
+                setTimeout(() => document.body.removeChild(notification), 3000);
+            } else {
+                alert(currentLanguage === 'es' ? 'No se pudo abrir la ventana de impresión. Verifique que no esté bloqueada por el navegador.' : 'Could not open print window. Please check if popup is blocked by browser.');
+            }
+        });
+        
+        copyBtn.addEventListener('click', function() {
+            if (previewContent.classList.contains('hidden') || !previewContent.innerHTML.trim()) {
+                alert(currentLanguage === 'es' ? 'Primero debe generar el documento' : 'You must generate the document first');
+                return;
+            }
+            
+            const content = previewContent.innerText;
+            
+            if (navigator.clipboard && window.isSecureContext) {
+                navigator.clipboard.writeText(content).then(() => {
+                    showNotification(currentLanguage === 'es' ? 'Contenido copiado al portapapeles' : 'Content copied to clipboard', 'success');
+                }).catch(() => {
+                    // Fallback para navegadores que no soportan clipboard API
+                    const textArea = document.createElement('textarea');
+                    textArea.value = content;
+                    textArea.style.position = 'absolute';
+                    textArea.style.left = '-9999px';
+                    document.body.appendChild(textArea);
+                    textArea.select();
+                    document.execCommand('copy');
+                    document.body.removeChild(textArea);
+                    showNotification(currentLanguage === 'es' ? 'Contenido copiado al portapapeles' : 'Content copied to clipboard', 'success');
+                });
+            } else {
+                // Fallback para navegadores que no soportan clipboard API
+                const textArea = document.createElement('textarea');
+                textArea.value = content;
+                textArea.style.position = 'absolute';
+                textArea.style.left = '-9999px';
+                document.body.appendChild(textArea);
+                textArea.select();
+                document.execCommand('copy');
+                document.body.removeChild(textArea);
+                showNotification(currentLanguage === 'es' ? 'Contenido copiado al portapapeles' : 'Content copied to clipboard', 'success');
+            }
+        });
+        
+        // Función para mostrar notificaciones
+        function showNotification(message, type = 'info') {
+            const notification = document.createElement('div');
+            notification.textContent = message;
+            notification.style.cssText = `
+                position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+                background: ${type === 'success' ? '#047857' : type === 'error' ? '#DC2626' : '#2563EB'}; 
+                color: white; padding: 10px 20px; border-radius: 4px; z-index: 1000;
+            `;
+            document.body.appendChild(notification);
+            setTimeout(() => {
+                if (document.body.contains(notification)) {
+                    document.body.removeChild(notification);
+                }
+            }, 3000);
+        }
+        
+        // Funcionalidad para ver y copiar el código HTML
+        codeViewBtn.addEventListener('click', function() {
+            // Obtener el código HTML completo de la página
+            const htmlCode = document.documentElement.outerHTML;
+            
+            // Formatear el código para mejor visualización
+            const formattedCode = htmlCode
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;');
+            
+            // Mostrar el código en el modal
+            codeContent.innerHTML = formattedCode;
+            codeModal.style.display = 'block';
+        });
+        
+        codeClose.addEventListener('click', function() {
+            codeModal.style.display = 'none';
+        });
+        
+        window.addEventListener('click', function(event) {
+            if (event.target === codeModal) {
+                codeModal.style.display = 'none';
+            }
+        });
+        
+        codeCopy.addEventListener('click', function() {
+            // Obtener el código HTML original (sin formato)
+            const htmlCode = document.documentElement.outerHTML;
+            
+            // Crear un elemento temporal para copiar el texto
+            const tempElement = document.createElement('textarea');
+            tempElement.value = htmlCode;
+            document.body.appendChild(tempElement);
+            tempElement.select();
+            document.execCommand('copy');
+            document.body.removeChild(tempElement);
+            
+            // Cambiar el texto del botón temporalmente
+            const originalText = codeCopy.textContent;
+            codeCopy.textContent = currentLanguage === 'es' ? '¡Copiado!' : 'Copied!';
+            setTimeout(() => {
+                codeCopy.textContent = originalText;
+            }, 2000);
+        });
+        
+        // Establecer la fecha actual por defecto
+        const today = new Date().toISOString().split('T')[0];
+        document.getElementById('documentDate').value = today;
+    </script>
+</body>
+</html>
